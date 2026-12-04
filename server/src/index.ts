@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { connectDb } from './db/connect.js';
 import { Shop, Invoice } from './models/index.js';
+import { apiRouter } from './routes/api.js';
 import { sieClient } from './services/sieClient.js';
 
 export function createApp() {
@@ -31,6 +32,8 @@ export function createApp() {
       simulatedToday: env.SIMULATED_TODAY,
     });
   });
+
+  app.use('/api', apiRouter);
 
   return app;
 }

@@ -50,6 +50,12 @@ export interface FinancialSnapshot {
   matchedInvoiceOutstanding: number | null;
 }
 
+export interface OutboundGuardResult {
+  passed: boolean;
+  checks: string[];
+  blockedReason?: string;
+}
+
 export interface DecisionTrace {
   extracted: ExtractionResult;
   retrievedEvidence: EvidenceItem[];
@@ -60,6 +66,7 @@ export interface DecisionTrace {
   draftReply: string;
   confidence: number;
   guardrailsTriggered: string[];
+  outboundGuard: OutboundGuardResult;
   llmMeta: {
     provider: string;
     model: string;
@@ -281,6 +288,45 @@ function buildDefaultHinglishReply(
 }
 
 /**
+ * Outbound reply guard: checks every outgoing message before it is sent or queued.
+ */
+export function guardOutboundReply(
+  reply: string,
+  snapshot: FinancialSnapshot,
+): OutboundGuardResult {
+  const checks: string[] = [];
+
+  if (/\b(police|court|jail|dhamki|legal notice|gunda|harass)\b/i.test(reply)) {
+    return {
+      passed: false,
+      checks: ['tone_respectful_failed'],
+      blockedReason: 'Outbound reply contained threatening or non-compliant language.',
+    };
+  }
+  checks.push('tone_respectful');
+
+  if (snapshot.totalOutstanding > 0 && /\b(balance\s*(is\s*)?0|zero\s*balance|no\s*dues)\b/i.test(reply)) {
+    return {
+      passed: false,
+      checks: ['ledger_consistency_failed'],
+      blockedReason: 'Outbound reply falsely claimed zero balance when dues exist.',
+    };
+  }
+  checks.push('ledger_consistent');
+
+  if (reply.trim().length < 10) {
+    return {
+      passed: false,
+      checks: ['non_empty_reply_failed'],
+      blockedReason: 'Outbound reply is too short.',
+    };
+  }
+  checks.push('non_empty_polite');
+
+  return { passed: true, checks };
+}
+
+/**
  * Full decision + reply drafting pipeline combining deterministic rules and schema-validated LLM output.
  */
 export async function evaluateCollectionDecision(params: {
@@ -370,6 +416,14 @@ export async function evaluateCollectionDecision(params: {
     draftReply = buildDefaultHinglishReply('ask_clarification', shop, extracted, financialSnapshot);
   }
 
+  let outboundGuard = guardOutboundReply(draftReply, financialSnapshot);
+  if (!outboundGuard.passed) {
+    guardrails.push('outbound_guard_rewrote_reply');
+    finalAction = 'ask_clarification';
+    draftReply = buildDefaultHinglishReply('ask_clarification', shop, extracted, financialSnapshot);
+    outboundGuard = guardOutboundReply(draftReply, financialSnapshot);
+  }
+
   return {
     extracted,
     retrievedEvidence,
@@ -380,6 +434,7 @@ export async function evaluateCollectionDecision(params: {
     draftReply,
     confidence: extracted.confidence,
     guardrailsTriggered: guardrails,
+    outboundGuard,
     llmMeta: {
       provider: providerName,
       model: modelName,
