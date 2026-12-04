@@ -1,9 +1,11 @@
 **Workflow:** Indian FMCG/kirana distributors sell to retail shops on 15–30 day credit and chase payments manually on WhatsApp; promises get forgotten and damaged-goods disputes get buried.  
+
 **Input:** Informal Hinglish, Hindi, and English WhatsApp text replies, UPI/bank payment exports, and receipt/voice-note transcripts.  
+
 **Action:** Extracts structured payment promises and disputes, matches against open invoices via Superlinked SIE, picks a policy-checked collection action, drafts a polite Hinglish reply, and routes sensitive actions (`pause_orders`, `offer_part_payment`, `raise_dispute`) through an owner approval queue.  
+
 **Proof:** Every decision exposes a full trace (extracted fields, SIE vector + rerank scores, code-computed balances, guardrail checks) and is benchmarked on 50 labelled messages ([eval/messages.json](eval/messages.json)) on **Live SIE Serverless** (`https://api.superlinked.com`) with results in [eval/RESULTS.md](eval/RESULTS.md).
 
-> Superlinked has permission to republish this project as an example.
 
 # Vaada — Agentic Credit Collection Assistant
 
