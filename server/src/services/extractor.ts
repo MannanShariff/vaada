@@ -185,20 +185,17 @@ export function parseDateFromText(text: string, asOfDate: Date): string | null {
   }
 
   // Relative Hinglish/Hindi/English keywords
-  if (/\b(aaj|today|आज)\b/i.test(text)) {
+  if (/\b(aaj|today)\b|आज/.test(text)) {
     return formatIsoDate(base);
   }
-  if (/\b(parso|parson|day after tomorrow|परसों)\b/i.test(text)) {
+  if (/\b(parso|parson|day after tomorrow)\b|परसों/.test(text)) {
     return formatIsoDate(addDays(base, 2));
   }
-  if (/\b(kal|tomorrow|कल)\b/i.test(text)) {
+  if (/\b(kal|tomorrow)\b|कल/.test(text)) {
     return formatIsoDate(addDays(base, 1));
   }
-  if (/\b(next week|agle hafte|agle hafta|अगले हफ्ते)\b/i.test(text)) {
-    return formatIsoDate(addDays(base, 7));
-  }
 
-  // Weekday names
+  // Specific weekday names take precedence over generic "next week"
   for (const [regex, targetDow] of WEEKDAY_MAP) {
     if (regex.test(text)) {
       const currentDow = base.getUTCDay();
@@ -206,6 +203,10 @@ export function parseDateFromText(text: string, asOfDate: Date): string | null {
       if (delta === 0) delta = 7;
       return formatIsoDate(addDays(base, delta));
     }
+  }
+
+  if (/\b(next week|agle hafte|agle hafta)\b|अगले हफ्ते/.test(text)) {
+    return formatIsoDate(addDays(base, 7));
   }
 
   return null;
@@ -221,14 +222,14 @@ export function detectDispute(text: string): {
   reason?: DisputeReason;
   summary?: string;
 } {
-  if (/\b(damaged|damage|phata|phate|toota|tuta|kharab|spoiled|rotten|leak|leaking|खराब|टूटा)\b/i.test(text)) {
+  if (/\b(damaged|damage|phata|phate|toota|tuta|kharab|spoiled|rotten|leak|leaking)\b|खराब|टूटा/i.test(text)) {
     return {
       detected: true,
       reason: 'damaged_goods',
       summary: 'Customer reported damaged or spoiled goods.',
     };
   }
-  if (/\b(kam aaya|short supply|missing|less quantity|carton kam|piece kam|कम आया)\b/i.test(text)) {
+  if (/\b(kam aaya|short supply|missing|less quantity|carton kam|piece kam)\b|कम आया/i.test(text)) {
     return {
       detected: true,
       reason: 'short_supply',
@@ -301,15 +302,17 @@ export async function extractMessageSignals(
   const dispute = detectDispute(text);
 
   const isPaidClaim =
-    /\b(already paid|bhej diya|kar diya|paid via|upi kar diya|neft kar diya|transfer kar diya|भेज दिए)\b/i.test(
+    (/\b(already paid|bhej diya|kar diya|paid via|upi kar diya|neft kar diya|transfer kar diya|utr|receipt)\b|भेज दिए/i.test(
       text,
-    ) && !/\b(dunga|denge|karunga|karenge|will pay|will transfer)\b/i.test(text);
+    ) ||
+      (/\bpaid\b/i.test(text) && !/\bwill\b/i.test(text))) &&
+    !/\b(dunga|denge|karunga|karenge|will pay|will transfer|will be paid)\b/i.test(text);
 
   const isPartialCue =
-    /\b(abhi|part|partial|baaki|baki|installment|half|aadha|thoda)\b/i.test(text);
+    /\b(abhi|part|partial|baaki|baki|installment|half|aadha|thoda)\b|अभी|बाकी/i.test(text);
 
   const isPromiseCue =
-    /\b(dunga|doonga|denge|karunga|karenge|bhej|transfer|neft|upi|pay|clear|de\s*du|दूंगा)\b/i.test(
+    /\b(dunga|doonga|denge|karunga|karenge|bhej|transfer|neft|upi|pay|paying|will be paid|clear|de\s*du)\b|दूंगा/i.test(
       text,
     );
 
@@ -339,7 +342,7 @@ export async function extractMessageSignals(
   } else if (isDelayOrRefusal) {
     intent = 'refusal_or_delay';
     confidence = 0.75;
-  } else if (/^\s*(ok|okay|ji|haan|hanji|theek hai|noted|thanks|dhanyavaad)\s*[!.]*\s*$/i.test(text)) {
+  } else if (/^\s*(ok|ok ji|okay|ji|haan|hanji|theek hai|noted|thanks|dhanyavaad)\s*[!.]*\s*$/i.test(text)) {
     intent = 'acknowledgement';
     confidence = 0.8;
   } else {

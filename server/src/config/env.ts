@@ -15,10 +15,11 @@ const EnvSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'SIMULATED_TODAY must be YYYY-MM-DD')
     .default('2026-12-04'),
   SIE_BASE_URL: z.string().url().default('http://localhost:8080'),
+  SIE_API_KEY: z.string().optional().default(''),
   SIE_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
   SIE_EXTRACT_MODEL: z.string().default('urchade/gliner_multi-v2.1'),
   SIE_ENCODE_MODEL: z.string().default('BAAI/bge-m3'),
-  SIE_RERANK_MODEL: z.string().default('BAAI/bge-reranker-v2-m3'),
+  SIE_RERANK_MODEL: z.string().default('Qwen/Qwen3-Reranker-0.6B'),
   SIE_MOCK: z
     .enum(['true', 'false'])
     .default('false')

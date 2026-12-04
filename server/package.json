@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "seed": "tsx src/seed/runSeed.ts",
     "smoke:sie": "tsx src/scripts/smokeSie.ts",
+    "eval": "tsx src/scripts/runEval.ts",
     "test": "vitest run"
   },
   "dependencies": {

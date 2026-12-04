@@ -60,6 +60,7 @@ export class SIEUnavailableError extends Error {
 
 export interface SIEWrapperConfig {
   baseUrl: string;
+  apiKey?: string;
   timeoutMs: number;
   extractModel: string;
   encodeModel: string;
@@ -78,6 +79,7 @@ export class VaadaSIEClient {
   constructor(config?: Partial<SIEWrapperConfig>, sdkOverride?: SIEClient) {
     this.config = {
       baseUrl: config?.baseUrl ?? env.SIE_BASE_URL,
+      apiKey: config?.apiKey ?? env.SIE_API_KEY,
       timeoutMs: config?.timeoutMs ?? env.SIE_TIMEOUT_MS,
       extractModel: config?.extractModel ?? env.SIE_EXTRACT_MODEL,
       encodeModel: config?.encodeModel ?? env.SIE_ENCODE_MODEL,
@@ -87,6 +89,7 @@ export class VaadaSIEClient {
     this.sdk =
       sdkOverride ??
       new SIEClient(this.config.baseUrl, {
+        ...(this.config.apiKey ? { apiKey: this.config.apiKey } : {}),
         timeoutMs: this.config.timeoutMs,
       });
   }
