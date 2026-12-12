@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GoogleGenAI } from '@google/genai';
 import { env } from '../config/env.js';
 
 export interface LLMMessage {
@@ -54,15 +55,15 @@ export class EnvLLMProvider implements LLMProvider {
     model?: string;
   }) {
     this.providerName = opts?.provider ?? env.LLM_PROVIDER;
-    this.apiKey = opts?.apiKey ?? env.LLM_API_KEY;
+    this.apiKey = opts?.apiKey ?? (this.providerName === 'gemini' ? env.GEMINI_API_KEY : env.LLM_API_KEY);
     this.isMock = this.providerName === 'mock';
     this.modelName =
       opts?.model ||
-      env.LLM_MODEL ||
+      (this.providerName === 'gemini' ? env.GEMINI_MODEL : env.LLM_MODEL) ||
       (this.providerName === 'openai'
         ? 'gpt-4o-mini'
         : this.providerName === 'gemini'
-          ? 'gemini-2.0-flash'
+          ? 'gemini-3.5-flash-lite'
           : 'vaada-mock-planner-v1');
   }
 
@@ -84,7 +85,7 @@ export class EnvLLMProvider implements LLMProvider {
     if (!this.apiKey) {
       throw new LLMUnavailableError(
         this.providerName,
-        'LLM_API_KEY is missing in environment configuration',
+        `${this.providerName === 'gemini' ? 'GEMINI_API_KEY' : 'LLM_API_KEY'} is missing in environment configuration`,
       );
     }
 
@@ -99,8 +100,12 @@ export class EnvLLMProvider implements LLMProvider {
       throw new LLMUnavailableError(this.providerName, err);
     }
 
-    const parsedJson = extractJsonObject(rawText);
-    const validated = schema.parse(parsedJson);
+    let validated: T;
+    try {
+      validated = schema.parse(extractJsonObject(rawText));
+    } catch (err) {
+      throw new LLMUnavailableError(this.providerName, err);
+    }
     return {
       data: validated,
       provider: this.providerName,
@@ -140,39 +145,18 @@ export class EnvLLMProvider implements LLMProvider {
   }
 
   private async callGemini(messages: LLMMessage[]): Promise<string> {
-    const systemParts = messages
-      .filter((m) => m.role === 'system')
-      .map((m) => ({ text: m.content }));
-    const userParts = messages
-      .filter((m) => m.role === 'user')
-      .map((m) => ({ text: m.content }));
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      this.modelName,
-    )}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...(systemParts.length > 0 ? { systemInstruction: { parts: systemParts } } : {}),
-        contents: [{ role: 'user', parts: userParts }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
+    const ai = new GoogleGenAI({ apiKey: this.apiKey });
+    const res = await ai.models.generateContent({
+      model: this.modelName,
+      contents: messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n'),
+      config: {
+        systemInstruction: messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n'),
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+        httpOptions: { timeout: env.GEMINI_TIMEOUT_MS, retryOptions: { attempts: 1 } },
+      },
     });
-
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Gemini HTTP ${res.status}: ${body.slice(0, 300)}`);
-    }
-
-    const json = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const content = json.candidates?.[0]?.content?.parts?.[0]?.text;
+    const content = res.text;
     if (!content) {
       throw new Error('Gemini returned empty candidate text');
     }

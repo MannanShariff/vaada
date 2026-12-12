@@ -31,7 +31,8 @@ flowchart LR
   Extractor --> Retriever["SIE encode (bge-m3) + score (Qwen3-Reranker-0.6B)"]
   Mongo[("MongoDB: Shops, Invoices, Promises, Disputes, Chats")] --> Retriever
   Retriever --> Engine["Deterministic Policy Engine + Code-Only Finance Math"]
-  Engine --> OutGuard["Outbound Reply Guard"]
+  Engine --> LLM["Gemini reply phrasing / safe template fallback"]
+  LLM --> OutGuard["Outbound Reply Guard"]
   OutGuard -->|"wait / remind / ask_clarification"| Chat["Simulated WhatsApp Reply + Promise Record"]
   OutGuard -->|"pause_orders / offer_part_payment / raise_dispute"| Queue["Owner Approval Queue"]
   Clock["Advance Date Control"] -->|"Detects missed promisedDate"| FollowUp["Broken-Promise Re-evaluation"]
@@ -75,7 +76,7 @@ Covers all required Track 1 demo cases across **4 input formats** (`text`, `upi_
 ### What Is Simulated
 - **WhatsApp messaging:** Simulated via MongoDB messages and the Chat Simulator UI; all shop names, invoices, and `+91-90000-000xx` phone numbers are fictional.
 - **Current date:** Controlled via `SIMULATED_TODAY` / `SystemState` so broken promises can be demonstrated deterministically.
-- **Optional LLM mock mode:** `LLM_PROVIDER=mock` provides explicitly labelled mock Hinglish phrasing when no OpenAI/Gemini API key is set.
+- **Gemini reply generation:** `LLM_PROVIDER=gemini` uses `gemini-3.5-flash-lite` for natural-language phrasing only. Missing keys, timeouts, quota errors, and invalid replies use the safe template while preserving the policy action and owner approval. Set `LLM_PROVIDER=mock` to switch instantly to template mode.
 
 ### What Is Not Built Yet
 - Live WhatsApp Business API webhook integration (intentionally out of scope for the hackathon demo; simulated via the Chat Simulator).
@@ -83,11 +84,12 @@ Covers all required Track 1 demo cases across **4 input formats** (`text`, `upi_
 ## Quick Start
 ```bash
 cp .env.example .env
-# Add your SIE_API_KEY from https://console.superlinked.com to .env
+# Add your SIE_API_KEY and GEMINI_API_KEY to the root .env
 docker compose up -d mongodb
 npm install
 npm run seed
 npm run smoke:sie
+npm run smoke:gemini
 npm test
 npm run dev:server   # Terminal 1 (http://localhost:4000)
 npm run dev:client   # Terminal 2 (http://localhost:5173)

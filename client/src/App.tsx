@@ -176,9 +176,9 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <h1>
-            Vaada <span className="pill ok">Track 1: Agentic Businesses in India</span>
+            Vaada <span className="pill ok">Agentic collections</span>
           </h1>
-          <p>Hinglish WhatsApp Credit Collection Agent • Powered by Superlinked SIE</p>
+          <p>Clear conversations. Confident collections. Powered by Superlinked SIE.</p>
         </div>
 
         <div className="controls-row">
@@ -219,30 +219,30 @@ export function App() {
         </div>
       </header>
 
-      <nav className="nav-tabs">
+      <nav className="nav-tabs" aria-label="Main navigation">
         <button
           className={`tab-btn ${tab === 'chat' ? 'active' : ''}`}
           onClick={() => setTab('chat')}
         >
-          1. Chat Simulator
+          Chat Simulator
         </button>
         <button
           className={`tab-btn ${tab === 'dashboard' ? 'active' : ''}`}
           onClick={() => setTab('dashboard')}
         >
-          2. Owner Dashboard
+          Owner Dashboard
         </button>
         <button
           className={`tab-btn ${tab === 'trace' ? 'active' : ''}`}
           onClick={() => setTab('trace')}
         >
-          3. Decision Trace
+          Decision Trace
         </button>
         <button
           className={`tab-btn ${tab === 'approvals' ? 'active' : ''}`}
           onClick={() => setTab('approvals')}
         >
-          4. Approval Queue ({pendingApprovalsCount})
+          Approval Queue ({pendingApprovalsCount})
         </button>
       </nav>
 
@@ -252,7 +252,7 @@ export function App() {
       {tab === 'chat' && (
         <div className="grid-chat">
           <aside className="card">
-            <h3>Shops (10)</h3>
+            <h3>Shops ({shops.length})</h3>
             <div className="shop-list">
               {shops.map((s) => (
                 <button
@@ -351,7 +351,7 @@ export function App() {
           </section>
 
           <aside className="card">
-            <h3>Latest Decision Trace</h3>
+            <h3>Latest decision</h3>
             {latestTrace ? (
               <TraceSummary trace={latestTrace} />
             ) : (
@@ -373,7 +373,7 @@ export function App() {
             </div>
             <div className="kpi-card">
               <div className="kpi-label">Overdue Amount</div>
-              <div className="kpi-val" style={{ color: '#fca5a5' }}>
+              <div className="kpi-val">
                 ₹{dashboard.kpis.totalOverdue.toLocaleString()}
               </div>
             </div>
@@ -383,7 +383,7 @@ export function App() {
             </div>
             <div className="kpi-card">
               <div className="kpi-label">Broken Promises</div>
-              <div className="kpi-val" style={{ color: '#fcd34d' }}>
+              <div className="kpi-val">
                 {dashboard.kpis.brokenPromises}
               </div>
             </div>

@@ -1,6 +1,6 @@
 # Vaada Evaluation Results
 
-- **Run timestamp:** 2026-12-04T19:18:17.801Z
+- **Run timestamp:** 2026-12-12T15:07:40.653Z
 - **SIE Mode:** LIVE SIE (https://api.superlinked.com)
 - **Dataset:** `eval/messages.json` (50 labelled Hinglish, Hindi, English, UPI & voice-note messages)
 

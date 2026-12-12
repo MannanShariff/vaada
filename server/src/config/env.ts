@@ -27,6 +27,9 @@ const EnvSchema = z.object({
   LLM_PROVIDER: z.enum(['openai', 'gemini', 'mock']).default('mock'),
   LLM_API_KEY: z.string().optional().default(''),
   LLM_MODEL: z.string().optional().default(''),
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(7000),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;
